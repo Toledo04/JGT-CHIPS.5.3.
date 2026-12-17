@@ -4,8 +4,11 @@ class Movie < ApplicationRecord
   end
 
   def self.with_ratings(ratings_list, sort_by = nil)
-    relation = ratings_list.nil? ? all : where(rating: ratings_list)
-    
+    relation = all
+    if ratings_list.present?
+      relation = relation.where("UPPER(rating) IN (?)", ratings_list.map(&:upcase))
+    end
+
     if sort_by.present?
       relation.order(sort_by)
     else
