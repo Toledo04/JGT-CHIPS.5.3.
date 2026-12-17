@@ -95,3 +95,47 @@ RSpec.describe "Movie list", type: :request do
     end
   end
 end
+
+RSpec.describe "Rating filter navigation", type: :request do
+  before do
+    %w[G PG PG-13 R].each_with_index do |rating, i|
+      Movie.create!(title: "Movie #{i}", rating: rating, release_date: Date.new(2004 - i))
+    end
+  end
+
+  def document
+    Nokogiri::HTML(response.body)
+  end
+
+  def ratings
+    document.css("#movies tbody tr td:nth-child(2)").map(&:text)
+  end
+
+  it "matches ratings regardless of case and labels each row with its title" do
+    Movie.create!(title: "Extra", rating: "pg", release_date: Date.new(2000))
+    get movies_path, params: { ratings: { "pG" => "1" } }
+    expect(ratings).to match_array %w[PG pg]
+    expect(document.css("#movies tbody th[scope=row]").map(&:text)).to match_array ["Movie 1", "Extra"]
+  end
+
+  it "clears the previous filter when all checkboxes are unchecked" do
+    get movies_path, params: { ratings: { "G" => "1" } }
+    expect(ratings).to eq %w[G]
+    get movies_path, params: { filter: "1" }
+    expect(ratings).to match_array %w[G PG PG-13 R]
+  end
+
+  it "carries selected ratings in both links and restores them after a reload" do
+    get movies_path, params: { ratings: { "PG-13" => "1", "G" => "1" } }
+    %w[release_date title].each do |key|
+      href = document.at_css("##{key}_header")["href"]
+      query = Rack::Utils.parse_nested_query(URI.parse(href).query)
+      expect(query.fetch("ratings").keys).to match_array %w[G PG-13]
+      get href
+      expect(ratings).to eq(key == "title" ? %w[G PG-13] : %w[PG-13 G])
+      expect(document.at_css('#ratings_form input[name=sort_by]')["value"]).to eq key
+    end
+    get movies_path
+    expect(ratings).to eq %w[G PG-13]
+  end
+end
