@@ -5,23 +5,24 @@ class MoviesController < ApplicationController
   def index
     @all_ratings = Movie.all_ratings
 
-    @sort_by = params[:sort_by] || session[:sort_by]
-    session[:sort_by] = @sort_by if params[:sort_by].present?
+    sort = params[:sort_by].presence || session[:sort_by]
+    @sort_by = sort if %w[title release_date].include?(sort)
 
-    if params[:ratings].present?
-      @ratings_to_show = params[:ratings].keys
-      session[:ratings] = params[:ratings]
-    elsif session[:ratings].present?
-      @ratings_to_show = session[:ratings].keys
-    else
-      @ratings_to_show = @all_ratings
-    end
+    # Unchecked boxes are absent from a GET form. A fresh form submission
+    # with no ratings clears the previous filter, unlike a return visit.
+    ratings = if params.key?(:ratings)
+                params[:ratings]
+              elsif !params.key?(:filter) && !params.key?(:commit)
+                session[:ratings]
+              end
+    selected = ratings.respond_to?(:keys) ? ratings.keys : Array(ratings)
+    @ratings_to_show = (@all_ratings & selected.map { |rating| rating.to_s.upcase }).presence || @all_ratings
+    @rating_params = @ratings_to_show.index_with { "1" }
 
-    if params[:sort_by].nil? && params[:ratings].nil? && (session[:sort_by].present? || session[:ratings].present?)
-      redirect_to movies_path(sort_by: @sort_by, ratings: Hash[@ratings_to_show.map { |r| [r, "1"] }]) and return
-    end
-
-    @movies = Movie.with_ratings(@ratings_to_show, @sort_by)
+    session[:ratings] = @ratings_to_show
+    session[:sort_by] = @sort_by
+    filter = @ratings_to_show unless @ratings_to_show == @all_ratings
+    @movies = Movie.with_ratings(filter, @sort_by)
   end
 
   # GET /movies/1 or /movies/1.json
