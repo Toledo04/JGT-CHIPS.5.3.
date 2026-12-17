@@ -3,28 +3,30 @@
 <h1>Movies</h1>
 
 <%= form_tag movies_path, method: :get, id: 'ratings_form', local: true do %>
+  <%= hidden_field_tag :filter, "1" %>
+  <%= hidden_field_tag :sort_by, @sort_by if @sort_by %>
   Include:
   <% @all_ratings.each do |rating| %>
     <div class="form-check form-check-inline">
       <%= check_box_tag "ratings[#{rating}]", "1", @ratings_to_show.include?(rating), class: 'form-check-input', id: "ratings_#{rating}" %>
-      <%= label_tag "ratings[#{rating}]", rating, class: 'form-check-label' %>
+      <%= label_tag "ratings_#{rating}", rating, class: 'form-check-label' %>
     </div>
   <% end %>
   <%= submit_tag 'Refresh', id: 'ratings_submit', class: 'btn btn-primary' %>
 <% end %>
 
 <table id="movies" class="table table-striped table-hover">
-  <caption class="visually-hidden">All movies.</caption>
+  <caption class="visually-hidden">Movies. Select Movie Title or Release Date to sort in ascending order.</caption>
   <thead>
     <tr>
       <th scope="col" aria-sort="<%= sort_aria('title') %>" class="<%= sort_classes('title') %>">
-        <%= link_to movies_path(sort_by: 'title', ratings: Hash[@ratings_to_show.map { |r| [r, "1"] }]), id: 'title_header' do %>
+        <%= link_to movies_path(sort_by: 'title', ratings: @rating_params), id: 'title_header' do %>
           Movie Title<%= sort_indicator('title') %>
         <% end %>
       </th>
       <th scope="col">Rating</th>
       <th scope="col" aria-sort="<%= sort_aria('release_date') %>" class="<%= sort_classes('release_date') %>">
-        <%= link_to movies_path(sort_by: 'release_date', ratings: Hash[@ratings_to_show.map { |r| [r, "1"] }]), id: 'release_date_header' do %>
+        <%= link_to movies_path(sort_by: 'release_date', ratings: @rating_params), id: 'release_date_header' do %>
           Release Date<%= sort_indicator('release_date') %>
         <% end %>
       </th>
